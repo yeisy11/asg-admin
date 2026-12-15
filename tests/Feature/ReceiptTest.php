@@ -46,7 +46,7 @@ class ReceiptTest extends TestCase
             'method' => 'efectivo',
             'received' => 160000,
             'items' => [
-                ['inventory_item_id' => $this->item->id, 'quantity' => 2, 'unit_price' => 80000, 'design' => null],
+                ['inventory_item_id' => $this->item->id, 'quantity' => 2, 'unit_price' => 80000, 'design' => 'Tierra Eterna'],
             ],
         ], $overrides);
     }
@@ -110,7 +110,7 @@ class ReceiptTest extends TestCase
     {
         $payload = $this->payload([
             'received' => 800000,
-            'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 10, 'unit_price' => 80000]],
+            'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 10, 'unit_price' => 80000, 'design' => 'Tierra Eterna']],
         ]);
 
         $this->actingAs($this->user)->post('/recibo-compras', $payload)->assertSessionHasErrors('sale');
@@ -164,11 +164,65 @@ class ReceiptTest extends TestCase
     {
         $payload = $this->payload([
             'received' => 80000,
-            'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 1]],
+            'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 1, 'design' => 'Tierra Eterna']],
         ]);
 
         $this->actingAs($this->user)->post('/recibo-compras', $payload)->assertSessionHasNoErrors();
 
         $this->assertSame(80000, Sale::first()->total);
+
+        
+    }
+
+        public function test_direct_sale_also_records_the_design(): void
+    {
+        $this->actingAs($this->user)->post('/recibo-compras', $this->payload())->assertSessionHasNoErrors();
+
+        $sale = Sale::first();
+        $this->assertSame('direct', $sale->type);
+        $this->assertSame(Design::first()->id, $sale->items()->first()->design_id);
+    }
+
+    public function test_direct_sale_without_design_is_rejected(): void
+    {
+        $payload = $this->payload([
+            'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 2, 'unit_price' => 80000, 'design' => '']],
+        ]);
+
+        $this->actingAs($this->user)->post('/recibo-compras', $payload)->assertSessionHasErrors('items.0.design');
+
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_card_is_no_longer_a_payment_method(): void
+    {
+        $this->actingAs($this->user)
+            ->post('/recibo-compras', $this->payload(['method' => 'tarjeta']))
+            ->assertSessionHasErrors('method');
+
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_order_without_advance_keeps_the_full_balance(): void
+    {
+        $payload = $this->payload(['type' => 'order', 'method' => 'sin_abono', 'received' => 99999]);
+
+        $this->actingAs($this->user)
+            ->post('/recibo-compras', $payload)
+            ->assertSessionHas('receipt.balance', 160000);
+
+        $this->assertSame(0, SalePayment::count());
+        $this->assertSame(0, Income::count());
+        $this->assertSame(3, $this->available());
+    }
+
+    public function test_no_advance_option_is_rejected_for_direct_sales(): void
+    {
+        $this->actingAs($this->user)
+            ->post('/recibo-compras', $this->payload(['method' => 'sin_abono']))
+            ->assertSessionHasErrors('method');
+
+        $this->assertSame(0, Sale::count());
+        $this->assertSame(5, $this->available());
     }
 }

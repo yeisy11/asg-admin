@@ -16,8 +16,9 @@ use InvalidArgumentException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class ReceiptController extends Controller
-{
+class ReceiptController extends Controller{
+
+    private const NO_ADVANCE = 'sin_abono';
     public function create(): Response
     {
         $sizeOrder = array_flip(config('asg.sizes'));
@@ -29,7 +30,6 @@ class ReceiptController extends Controller
             ->orderBy('inventory_items.id')
             ->get();
 
-        // Un producto por fila del desplegable, con las tallas que existen en inventario.
         $products = $items
             ->groupBy('product_id')
             ->map(function ($group) use ($sizeOrder) {
@@ -70,13 +70,13 @@ class ReceiptController extends Controller
             'sold_at' => ['required', 'date_format:Y-m-d'],
             'customer_name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::in([Sale::DIRECT, Sale::ORDER])],
-            'method' => ['required', Rule::in(config('asg.payment_methods'))],
+            'method' => ['required', Rule::in([...config('asg.payment_methods'), self::NO_ADVANCE])],
             'received' => ['required', 'integer', 'min:0', 'max:1000000000'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.inventory_item_id' => ['required', 'integer', 'exists:inventory_items,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10000'],
             'items.*.unit_price' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'items.*.design' => ['required_if:type,order', 'nullable', 'string', 'max:255'],
+            'items.*.design' => ['required', 'string', 'max:255'],
         ], [
             'sold_at.required' => 'La fecha es obligatoria.',
             'sold_at.date_format' => 'La fecha no es válida.',
@@ -90,10 +90,17 @@ class ReceiptController extends Controller
             'items.min' => 'Agrega al menos un artículo.',
             'items.*.inventory_item_id.exists' => 'Uno de los artículos ya no existe en el inventario.',
             'items.*.quantity.min' => 'La cantidad debe ser de al menos 1.',
-            'items.*.design.required_if' => 'Los pedidos requieren el diseño de cada artículo.',
+            'items.*.design.required' => 'Indica el diseño de cada artículo.',
         ]);
 
         $isOrder = $data['type'] === Sale::ORDER;
+
+            if ($data['method'] === self::NO_ADVANCE) {
+                if (! $isOrder) {
+                    return back()->withErrors(['method' => 'La opción "Sin abono" solo aplica a pedidos.']);
+                }
+                $data['received'] = 0;
+            }
 
         try {
             $result = DB::transaction(function () use ($data, $isOrder, $sales, $request) {
@@ -101,10 +108,7 @@ class ReceiptController extends Controller
                     'inventory_item_id' => $line['inventory_item_id'],
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'] ?? null,
-                    // En ventas directas el diseño no aplica; en pedidos se crea si no existe.
-                    'design_id' => $isOrder
-                        ? Design::firstOrCreate(['name' => trim($line['design'])])->id
-                        : null,
+                    'design_id' => Design::firstOrCreate(['name' => trim($line['design'])])->id,
                 ])->all();
 
                 return $sales->create([
@@ -117,7 +121,6 @@ class ReceiptController extends Controller
                 ], $request->user()?->id);
             });
         } catch (InsufficientStockException|InvalidArgumentException $e) {
-            // Todo se revierte: no queda venta, ni descuento de stock, ni consecutivo gastado.
             return back()->withErrors(['sale' => $e->getMessage()]);
         }
 
@@ -133,3 +136,4 @@ class ReceiptController extends Controller
         ]);
     }
 }
+

@@ -29,9 +29,9 @@ return [
     | Catálogos simples (AJUSTAR a tu operación real)
     |--------------------------------------------------------------------------
     */
-    'payment_methods' => ['efectivo', 'transferencia', 'tarjeta'],
+    'payment_methods' => ['efectivo', 'transferencia'],
 
-    'sizes' => ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    'sizes' => ['S', 'M', 'L'],
 
     // Categorías de egresos (proveedores, estampados...) y de pagos (nómina, arriendo...)
     'expense_categories' => ['proveedores', 'estampados', 'insumos', 'otros'],

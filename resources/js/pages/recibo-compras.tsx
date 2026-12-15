@@ -58,6 +58,8 @@ const formatoMoneda = (valor: number) => '$ ' + valor.toLocaleString('es-CO');
 
 const hoy = () => new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD en hora local
 
+const SIN_ABONO = 'sin_abono';
+
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 const inputBase = 'w-full rounded-sm border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-500';
@@ -93,6 +95,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
     }, [receipt?.code]);
 
     const esPedido = tipoVenta === 'order';
+    const sinAbono = esPedido && metodoPago === SIN_ABONO;
 
     const productoDe = (fila: Fila) => products.find((p) => String(p.id) === fila.productId);
     const tallaDe = (fila: Fila) => productoDe(fila)?.sizes.find((s) => String(s.inventory_item_id) === fila.inventoryItemId);
@@ -130,7 +133,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
         else if (fila.cantidad <= 0) problemas.push(`Artículo ${n}: indica la cantidad.`);
         else if (fila.cantidad > talla.available) problemas.push(`Artículo ${n}: solo hay ${talla.available} disponibles en talla ${talla.size}.`);
 
-        if (esPedido && !fila.diseno.trim()) problemas.push(`Artículo ${n}: indica el diseño.`);
+        if (!fila.diseno.trim()) problemas.push(`Artículo ${n}: indica el diseño.`);
     });
 
     const cambio = Math.max(valorRecibido - total, 0);
@@ -174,7 +177,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                     inventory_item_id: Number(fila.inventoryItemId),
                     quantity: fila.cantidad,
                     unit_price: fila.precio,
-                    design: esPedido ? fila.diseno.trim() : null,
+                    design: fila.diseno.trim(),
                 })),
             },
             {
@@ -236,7 +239,9 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                         <div>
                             <label className="mb-1 block text-sm font-medium text-gray-700">Tipo de Venta:</label>
 
-                            <select value={tipoVenta} onChange={(e) => setTipoVenta(e.target.value as TipoVenta)} className={inputBase}>
+                            <select value={tipoVenta} onChange={(e) => {
+                                        setTipoVenta(e.target.value as TipoVenta);
+                                        if (metodoPago === SIN_ABONO) setMetodoPago('');}} className={inputBase}>
                                 <option value="">Seleccione...</option>
                                 <option value="order">Pedido</option>
                                 <option value="direct">Venta</option>
@@ -253,6 +258,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                         {capitalizar(metodo)}
                                     </option>
                                 ))}
+                                {esPedido && <option value={SIN_ABONO}>Sin abono</option>}
                             </select>
                         </div>
                     </div>
@@ -280,7 +286,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                         <th className="border border-gray-300 px-3 py-3 text-center font-medium">ID</th>
                                         <th className="border border-gray-300 px-3 py-3 text-left font-medium">Nombre del Artículo</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Talla</th>
-                                        {esPedido && <th className="border border-gray-300 px-3 py-3 font-medium">Diseño</th>}
+                                        <th className="border border-gray-300 px-3 py-3 font-medium">Diseño</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Cantidad</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Precio Unit.</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Subtotal</th>
@@ -330,7 +336,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                                     </select>
                                                 </td>
 
-                                                {esPedido && (
+                                                
                                                     <td className="border border-gray-300 p-1">
                                                         <input
                                                             type="text"
@@ -342,7 +348,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                                             aria-label={`Diseño del artículo ${index + 1}`}
                                                         />
                                                     </td>
-                                                )}
+                                                
 
                                                 <td className="border border-gray-300 p-1">
                                                     <input
@@ -477,7 +483,12 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
 
                         {/* VALOR RECIBIDO */}
 
-                        <div className="mb-4">
+                            {sinAbono ? (
+                                <p className="mb-4 rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                                    Pedido sin abono: no se recibe dinero ahora y el total queda pendiente.
+                                </p>
+                            ) : (
+                            <div className="mb-4">
                             <label className="mb-2 block text-sm font-medium text-gray-700">{esPedido ? 'Recibido (anticipo):' : 'Recibido:'}</label>
 
                             <div className="grid grid-cols-2 gap-2">
@@ -518,7 +529,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                 />
                             </div>
                         </div>
-
+                        )}
                         {/* CAMBIO */}
 
                         <div className="mb-4">
