@@ -18,8 +18,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Briefcase, ChevronDown, Home, ReceiptText, ShoppingCart, Wallet, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
-// Imagen del logo (archivo dentro de la carpeta "public"). Si no existe, se muestra el nombre en texto.
-const LOGO_SRC = '/logo-asg.png';
+const LOGO_SRC = '/Images/Logo_ArtStarGang_Blanco.png'
 
 type Enlace = { title: string; href: string };
 type Grupo = { title: string; icon: LucideIcon; children: Enlace[] };
