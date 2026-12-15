@@ -285,11 +285,11 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                     <tr>
                                         <th className="border border-gray-300 px-3 py-3 text-center font-medium">ID</th>
                                         <th className="border border-gray-300 px-3 py-3 text-left font-medium">Nombre del Artículo</th>
-                                        <th className="border border-gray-300 px-3 py-3 font-medium">Talla</th>
+                                        <th className="min-w-[110px] border border-gray-300 px-3 py-3 font-medium">Talla</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Diseño</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Cantidad</th>
-                                        <th className="border border-gray-300 px-3 py-3 font-medium">Precio Unit.</th>
-                                        <th className="border border-gray-300 px-3 py-3 font-medium">Subtotal</th>
+                                        <th className="min-w-[120px] border border-gray-300 px-3 py-3 font-medium">Precio Unit.</th>
+                                        <th className="min-w-[130px] border border-gray-300 px-3 py-3 font-medium">Subtotal</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Acción</th>
                                     </tr>
                                 </thead>
@@ -374,8 +374,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                                     />
                                                 </td>
 
-                                                <td className="border border-gray-300 px-3 py-2 text-right">{formatoMoneda(fila.cantidad * fila.precio)}</td>
-
+                                                <td className="border border-gray-300 px-3 py-2 text-right font-medium whitespace-nowrap">{formatoMoneda(fila.cantidad * fila.precio)}</td>
                                                 <td className="border border-gray-300 px-2 py-2 text-center">
                                                     <button
                                                         type="button"
@@ -534,7 +533,6 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
 
                         <div className="mb-4">
                             <label className="mb-1 block text-sm font-medium text-gray-700">Cambio:</label>
-
                             <input
                                 type="text"
                                 readOnly
