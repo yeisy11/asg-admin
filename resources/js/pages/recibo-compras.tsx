@@ -35,6 +35,7 @@ type Comprobante = {
     total: number;
     change: number;
     balance: number;
+    to_order: number;
 };
 
 type Props = {
@@ -131,14 +132,30 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
         if (!fila.productId) problemas.push(`Artículo ${n}: selecciona el artículo.`);
         else if (!talla) problemas.push(`Artículo ${n}: selecciona la talla.`);
         else if (fila.cantidad <= 0) problemas.push(`Artículo ${n}: indica la cantidad.`);
-        else if (fila.cantidad > talla.available) problemas.push(`Artículo ${n}: solo hay ${talla.available} disponibles en talla ${talla.size}.`);
+        else if (!esPedido && fila.cantidad > talla.available) problemas.push(`Artículo ${n}: solo hay ${talla.available} disponibles en talla ${talla.size}.`);
 
         if (!fila.diseno.trim()) problemas.push(`Artículo ${n}: indica el diseño.`);
     });
 
+     const avisosPorPedir = esPedido
+        ? filasUsadas
+              .map((fila, indice) => {
+                  const talla = tallaDe(fila);
+                  const enInventario = Math.max(talla?.available ?? 0, 0);
+
+                  return {
+                      n: indice + 1,
+                      nombre: productoDe(fila)?.name ?? '',
+                      talla: talla?.size ?? '',
+                      enInventario: Math.min(fila.cantidad, enInventario),
+                      porPedir: talla ? Math.max(fila.cantidad - enInventario, 0) : 0,
+                  };
+              })
+              .filter((aviso) => aviso.porPedir > 0)
+        : [];
+
     const cambio = Math.max(valorRecibido - total, 0);
     const saldoPendiente = Math.max(total - valorRecibido, 0);
-    // La venta directa se paga completa; el pedido admite anticipo (incluso $ 0).
     const puedeFinalizar = esPedido || valorRecibido >= total;
 
     const abrirPago = () => {
@@ -329,7 +346,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                                     >
                                                         <option value="">{producto ? 'Talla' : '—'}</option>
                                                         {producto?.sizes.map((s) => (
-                                                            <option key={s.inventory_item_id} value={s.inventory_item_id} disabled={s.available <= 0}>
+                                                            <option key={s.inventory_item_id} value={s.inventory_item_id} disabled={!esPedido && s.available <= 0}>
                                                                 {s.size} ({s.available > 0 ? `${s.available} disp.` : 'agotado'})
                                                             </option>
                                                         ))}
@@ -354,7 +371,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                                     <input
                                                         type="number"
                                                         min="0"
-                                                        max={talla?.available}
+                                                        max={esPedido ? undefined : talla?.available}
                                                         value={fila.cantidad || ''}
                                                         disabled={!talla}
                                                         onChange={(e) => actualizarFila(fila.id, { cantidad: Math.max(0, Math.floor(Number(e.target.value))) })}
@@ -396,6 +413,17 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                             <p className="mt-2 text-sm text-amber-700">
                                 Aún no hay artículos en el inventario. Agrégalos en Gestión Comercial → Inventario para poder venderlos.
                             </p>
+                        )}
+
+                        {avisosPorPedir.length > 0 && (
+                            <ul className="mt-3 list-disc rounded-md border border-amber-200 bg-amber-50 py-2 pr-3 pl-7 text-sm text-amber-800">
+                                {avisosPorPedir.map((aviso) => (
+                                    <li key={aviso.n}>
+                                        Artículo {aviso.n} ({aviso.nombre}, talla {aviso.talla}): {aviso.enInventario} del inventario y{' '}
+                                        <strong>{aviso.porPedir} por pedir</strong>.
+                                    </li>
+                                ))}
+                            </ul>
                         )}
 
                         <datalist id="disenos-existentes">
@@ -603,6 +631,12 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                 <div className="flex justify-between">
                                     <dt className="text-gray-500">Cambio a devolver</dt>
                                     <dd className="font-semibold">{formatoMoneda(receipt.change)}</dd>
+                                </div>
+                            )}
+                            {receipt.to_order > 0 && (
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Unidades por pedir</dt>
+                                    <dd className="font-semibold">{receipt.to_order}</dd>
                                 </div>
                             )}
                             {receipt.balance > 0 && (

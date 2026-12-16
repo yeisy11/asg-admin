@@ -5,6 +5,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReceiptController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use App\Http\Controllers\OrderManagementController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -27,6 +28,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('inventario', [InventoryController::class, 'store'])->name('inventory.store');
     Route::post('inventario/{inventoryItem}/entradas', [InventoryController::class, 'storeEntry'])->name('inventory.entries.store');
     Route::delete('inventario/{inventoryItem}', [InventoryController::class, 'destroy'])->name('inventory.destroy');
+
+    // Gestión de Pedidos: Ventas y Pedidos
+    Route::get('ventas', [OrderManagementController::class, 'sales'])->name('sales.index');
+    Route::get('pedidos', [OrderManagementController::class, 'orders'])->name('orders.index');
+    Route::get('pedidos/imprimir', [OrderManagementController::class, 'print'])->name('orders.print');
+    Route::post('pedidos/{sale}/abonos', [OrderManagementController::class, 'storePayment'])->name('orders.payments.store');
+    Route::post('ventas/{sale}/anular', [OrderManagementController::class, 'cancel'])->name('sales.cancel');
 
     // Módulo Recibo de Compras
     Route::get('/recibo-compras', [ReceiptController::class, 'create'])->name('recibo-compras');

@@ -16,7 +16,6 @@ class SaleService
     public function __construct(private InventoryService $inventory)
     {
     }
-
     /**
      * Registra un recibo de venta (directa o bajo pedido).
      *
@@ -68,26 +67,29 @@ class SaleService
                     throw new InvalidArgumentException('Los pedidos requieren el diseño de cada artículo.');
                 }
 
-                // El precio por defecto es el del producto; se puede sobreescribir en la línea.
                 $unitPrice = (int) ($line['unit_price'] ?? $stockItem->product->price);
                 $subtotal = $unitPrice * $quantity;
                 $total += $subtotal;
+
+               if ($type === Sale::ORDER) {
+                    $deducted = $this->inventory->deductAvailable($stockItem->id, $quantity, $sale, $userId);
+                } else {
+                    $this->inventory->deductForSale($stockItem->id, $quantity, $sale, $userId);
+                    $deducted = $quantity;
+                }
 
                 $sale->items()->create([
                     'inventory_item_id' => $stockItem->id,
                     'design_id' => $line['design_id'] ?? null,
                     'quantity' => $quantity,
+                    'to_order_quantity' => $quantity - $deducted,
                     'unit_price' => $unitPrice,
                     'subtotal' => $subtotal,
                 ]);
-
-                // Tanto la venta directa como el pedido descuentan inventario.
-                $this->inventory->deductForSale($stockItem->id, $quantity, $sale, $userId);
             }
 
             $sale->update(['total' => $total]);
 
-            // Venta directa: se paga completa en el momento.
             if ($type === Sale::DIRECT && $received < $total) {
                 throw new InvalidArgumentException('Una venta directa debe pagarse completa.');
             }
@@ -151,7 +153,6 @@ class SaleService
         });
     }
 
-    /** Anula la venta: devuelve el stock y anula pagos e ingresos asociados. Nada se borra. */
     public function cancel(Sale $sale, ?int $userId = null): Sale
     {
         if ($sale->canceled_at) {
@@ -160,7 +161,11 @@ class SaleService
 
         return DB::transaction(function () use ($sale, $userId) {
             foreach ($sale->items as $item) {
-                $this->inventory->restoreForSale($item->inventory_item_id, $item->quantity, $sale, $userId);
+                $toRestore = $item->quantity - $item->to_order_quantity;
+
+                if ($toRestore > 0) {
+                    $this->inventory->restoreForSale($item->inventory_item_id, $toRestore, $sale, $userId);
+                }
             }
 
             $now = now();

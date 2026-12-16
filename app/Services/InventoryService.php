@@ -8,13 +8,10 @@ use App\Models\InventoryMovement;
 use App\Models\Sale;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Único punto que escribe movimientos de inventario.
- * Ningún controlador debe modificar el stock directamente.
- */
+
 class InventoryService
 {
-    /** Registra mercancía que llega (campo "Entrada" del modal de edición). */
+    
     public function addEntry(InventoryItem $item, int $quantity, ?int $userId = null, ?string $note = null): InventoryMovement
     {
         if ($quantity <= 0) {
@@ -29,11 +26,7 @@ class InventoryService
         ]);
     }
 
-    /**
-     * Descuenta stock por una venta (directa o bajo pedido).
-     * Debe llamarse dentro de una transacción: bloquea la fila para evitar
-     * vender dos veces la última unidad.
-     */
+    
     public function deductForSale(int $inventoryItemId, int $quantity, Sale $sale, ?int $userId = null): void
     {
         DB::transaction(function () use ($inventoryItemId, $quantity, $sale, $userId) {
@@ -54,8 +47,26 @@ class InventoryService
             ]);
         });
     }
+     public function deductAvailable(int $inventoryItemId, int $quantity, Sale $sale, ?int $userId = null): int
+    {
+        return DB::transaction(function () use ($inventoryItemId, $quantity, $sale, $userId) {
+            $item = InventoryItem::lockForUpdate()->findOrFail($inventoryItemId);
+            $deduct = min($quantity, max($item->stockSummary()['available'], 0));
 
-    /** Devuelve al stock lo vendido cuando se anula una venta. */
+            if ($deduct > 0) {
+                $item->movements()->create([
+                    'type' => InventoryMovement::SALE,
+                    'quantity' => -$deduct,
+                    'source_type' => Sale::class,
+                    'source_id' => $sale->id,
+                    'user_id' => $userId,
+                ]);
+            }
+
+            return $deduct;
+        });
+    }
+    
     public function restoreForSale(int $inventoryItemId, int $quantity, Sale $sale, ?int $userId = null): void
     {
         InventoryItem::findOrFail($inventoryItemId)->movements()->create([

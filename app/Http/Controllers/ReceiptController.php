@@ -133,6 +133,7 @@ class ReceiptController extends Controller{
             'total' => $sale->total,
             'change' => $result['change'],
             'balance' => $sale->balance,
+            'to_order' => (int) $sale->items->sum('to_order_quantity'),
         ]);
     }
 }
