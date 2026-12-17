@@ -251,7 +251,7 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
             <Head title="Recibo de Compras" />
 
             <div className="min-h-full flex-1 bg-[#f4f5f9] p-4 text-gray-800 md:p-6">
-                <div className="mx-auto max-w-6xl rounded-lg bg-white p-5 shadow-sm md:p-8">
+                <div className="mx-auto max-w-7xl rounded-lg bg-white p-5 shadow-sm md:p-8">
                     {/* ENCABEZADO */}
 
                     <h1 className="mb-8 text-center text-2xl font-semibold text-gray-800">Recibo de Compras</h1>
@@ -333,19 +333,19 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                         </div>
 
                         <div className="overflow-x-auto rounded-sm border border-gray-300">
-                            <table className={`w-full border-collapse text-sm ${esPedido ? 'min-w-[1200px]' : 'min-w-[1200px]'}`}>
+                            <table className={`w-full border-collapse text-sm ${esPedido ? 'min-w-[0px]' : 'min-w-[0px]'}`}>
                                 <thead className="bg-[#eeeeee] text-gray-700">
                                     <tr>
-                                        <th className="border border-gray-300 px-3 py-3 text-center font-medium">ID</th>
-                                        <th className="min-w-[170px] border border-gray-300 px-3 py-3 text-left font-medium">Nombre del Artículo</th>
-                                        <th className="min-w-[130px] border border-gray-300 px-3 py-3 text-left font-medium">Referencia</th>
-                                        <th className="min-w-[120px] border border-gray-300 px-3 py-3 text-left font-medium">Color</th>
-                                        <th className="min-w-[110px] border border-gray-300 px-3 py-3 font-medium">Talla</th>
-                                        <th className="border border-gray-300 px-3 py-3 font-medium">Diseño</th>
-                                        <th className="border border-gray-300 px-3 py-3 font-medium">Cantidad</th>
-                                        <th className="min-w-[120px] border border-gray-300 px-3 py-3 font-medium">Precio Unit.</th>
-                                        <th className="min-w-[130px] border border-gray-300 px-3 py-3 font-medium">Subtotal</th>
-                                        <th className="border border-gray-300 px-3 py-3 font-medium">Acción</th>
+                                        <th className="border border-gray-300 px-2 py-3 text-center font-medium">ID</th>
+                                        <th className="min-w-[140px] border border-gray-300 px-2 py-3 text-left font-medium">Nombre del Artículo</th>
+                                        <th className="min-w-[110px] border border-gray-300 px-2 py-3 text-left font-medium">Referencia</th>
+                                        <th className="min-w-[100px] border border-gray-300 px-2 py-3 text-left font-medium">Color</th>
+                                        <th className="min-w-[100px] border border-gray-300 px-2 py-3 font-medium">Talla</th>
+                                        <th className="min-w-[120px] border border-gray-300 px-2 py-3 font-medium">Diseño</th>
+                                        <th className="border border-gray-300 px-2 py-3 font-medium">Cant.</th>
+                                        <th className="min-w-[110px] border border-gray-300 px-2 py-3 font-medium">Precio Unit.</th>
+                                        <th className="min-w-[110px] border border-gray-300 px-2 py-3 font-medium">Subtotal</th>
+                                        <th className="border border-gray-300 px-2 py-3 font-medium">Acción</th>
                                     </tr>
                                 </thead>
 
@@ -454,10 +454,10 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
 
                                                 <td className="border border-gray-300 p-1">
                                                     <input
-                                                        type="number"
-                                                        min="0"
-                                                        value={fila.precio || ''}
-                                                        onChange={(e) => actualizarFila(fila.id, { precio: Math.max(0, Math.floor(Number(e.target.value))) })}
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        value={fila.precio ? formatoMoneda(fila.precio) : ''}
+                                                        onChange={(e) => actualizarFila(fila.id, { precio: Number(e.target.value.replace(/\D/g, '')) })}
                                                         className={`${celdaInput} text-center`}
                                                         aria-label={`Precio del artículo ${index + 1}`}
                                                     />
