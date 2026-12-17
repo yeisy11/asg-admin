@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Ban, HandCoins, LoaderCircle, Printer, Search } from 'lucide-react';
+import { Ban, HandCoins, LoaderCircle, PackageCheck, Printer, Search } from 'lucide-react';
 import { FormEventHandler, useEffect, useState } from 'react';
 
 type Estado = 'pagado' | 'pendiente' | 'anulada';
@@ -22,6 +22,7 @@ interface Venta {
     paid: number;
     balance: number;
     to_order: number;
+    delivered: boolean;
     status: Estado;
 }
 
@@ -246,7 +247,12 @@ export default function GestionPedidos({ tab, sales, filters, orderCodes, method
                                                         </td>
                                                     )}
                                                     {esPedidos && <td className={`${td} text-center tabular-nums`}>{venta.to_order > 0 ? venta.to_order : '—'}</td>}
-                                                    <td className={`${td} text-center font-medium ${estado.className}`}>{estado.label}</td>
+                                                    <td className={`${td} text-center font-medium ${estado.className}`}>
+                                                        {estado.label}
+                                                        {venta.type === 'order' && venta.delivered && !anulada && (
+                                                            <span className="block text-xs font-normal text-gray-500">Entregado</span>
+                                                        )}
+                                                    </td>
                                                     <td className={td}>
                                                         <div className="flex items-center justify-center gap-1">
                                                             {venta.type === 'order' && !anulada && venta.balance > 0 && (
@@ -260,6 +266,19 @@ export default function GestionPedidos({ tab, sales, filters, orderCodes, method
                                                                     Abonar
                                                                 </Button>
                                                             )}
+                                                            
+                                                            {venta.type === 'order' && !anulada && !venta.delivered && (
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    className="gap-1 text-green-700 hover:text-green-800"
+                                                                    onClick={() => router.post(route('orders.deliver', venta.id), {}, { preserveScroll: true })}
+                                                                >
+                                                                    <PackageCheck />
+                                                                    Entregar
+                                                                </Button>
+                                                            )}
+                                                            
                                                             {!anulada && (
                                                                 <Button
                                                                     variant="ghost"

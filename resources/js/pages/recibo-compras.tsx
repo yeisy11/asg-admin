@@ -48,6 +48,9 @@ type Props = {
 
 type Fila = {
     id: number;
+    nombre: string;
+    referencia: string;
+    color: string;
     productId: string;
     inventoryItemId: string;
     cantidad: number;
@@ -70,6 +73,9 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
     const contadorFilas = useRef(0);
     const nuevaFila = (): Fila => ({
         id: ++contadorFilas.current,
+        nombre: '',
+        referencia: '',
+        color: '',
         productId: '',
         inventoryItemId: '',
         cantidad: 0,
@@ -105,17 +111,45 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
         setFilas((actuales) => actuales.map((fila) => (fila.id === id ? { ...fila, ...cambios } : fila)));
     };
 
-    const elegirProducto = (id: number, productId: string) => {
-        const producto = products.find((p) => String(p.id) === productId);
-        // El precio se llena solo con el del producto (se puede ajustar), y la talla se vuelve a elegir.
-        actualizarFila(id, { productId, inventoryItemId: '', cantidad: 0, precio: producto?.price ?? 0 });
+ 
+    const unicos = (valores: string[]) => Array.from(new Set(valores));
+    const nombres = unicos(products.map((p) => p.name));
+    const referenciasDe = (fila: Fila) => unicos(products.filter((p) => p.name === fila.nombre).map((p) => p.reference));
+    const coloresDe = (fila: Fila) => unicos(products.filter((p) => p.name === fila.nombre && p.reference === fila.referencia).map((p) => p.color));
+
+    const aplicarSeleccion = (id: number, nombre: string, referencia: string, color: string) => {
+        if (nombre && !referencia) {
+            const opciones = unicos(products.filter((p) => p.name === nombre).map((p) => p.reference));
+            if (opciones.length === 1) referencia = opciones[0];
+        }
+        if (nombre && referencia && !color) {
+            const opciones = unicos(products.filter((p) => p.name === nombre && p.reference === referencia).map((p) => p.color));
+            if (opciones.length === 1) color = opciones[0];
+        }
+
+        const producto = products.find((p) => p.name === nombre && p.reference === referencia && p.color === color);
+
+        
+        actualizarFila(id, {
+            nombre,
+            referencia,
+            color,
+            productId: producto ? String(producto.id) : '',
+            inventoryItemId: '',
+            cantidad: 0,
+            precio: producto?.price ?? 0,
+        });
     };
+
+    const elegirNombre = (fila: Fila, nombre: string) => aplicarSeleccion(fila.id, nombre, '', '');
+    const elegirReferencia = (fila: Fila, referencia: string) => aplicarSeleccion(fila.id, fila.nombre, referencia, '');
+    const elegirColor = (fila: Fila, color: string) => aplicarSeleccion(fila.id, fila.nombre, fila.referencia, color);
 
     const agregarFila = () => setFilas((actuales) => [...actuales, nuevaFila()]);
     const eliminarFila = (id: number) => setFilas((actuales) => actuales.filter((fila) => fila.id !== id));
 
-    // Las filas completamente vacías se ignoran (como las 3 que aparecen al abrir la página).
-    const filasUsadas = filas.filter((f) => f.productId || f.inventoryItemId || f.cantidad > 0);
+    
+    const filasUsadas = filas.filter((f) => f.nombre || f.referencia || f.color || f.productId || f.inventoryItemId || f.cantidad > 0);
 
     const total = filasUsadas.reduce((acumulado, fila) => acumulado + fila.cantidad * fila.precio, 0);
 
@@ -129,7 +163,9 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
         const n = indice + 1;
         const talla = tallaDe(fila);
 
-        if (!fila.productId) problemas.push(`Artículo ${n}: selecciona el artículo.`);
+        if (!fila.nombre) problemas.push(`Artículo ${n}: selecciona el artículo.`);
+        else if (!fila.referencia) problemas.push(`Artículo ${n}: selecciona la referencia.`);
+        else if (!fila.color) problemas.push(`Artículo ${n}: selecciona el color.`);
         else if (!talla) problemas.push(`Artículo ${n}: selecciona la talla.`);
         else if (fila.cantidad <= 0) problemas.push(`Artículo ${n}: indica la cantidad.`);
         else if (!esPedido && fila.cantidad > talla.available) problemas.push(`Artículo ${n}: solo hay ${talla.available} disponibles en talla ${talla.size}.`);
@@ -297,11 +333,13 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                         </div>
 
                         <div className="overflow-x-auto rounded-sm border border-gray-300">
-                            <table className={`w-full border-collapse text-sm ${esPedido ? 'min-w-[950px]' : 'min-w-[750px]'}`}>
+                            <table className={`w-full border-collapse text-sm ${esPedido ? 'min-w-[1200px]' : 'min-w-[1200px]'}`}>
                                 <thead className="bg-[#eeeeee] text-gray-700">
                                     <tr>
                                         <th className="border border-gray-300 px-3 py-3 text-center font-medium">ID</th>
-                                        <th className="border border-gray-300 px-3 py-3 text-left font-medium">Nombre del Artículo</th>
+                                        <th className="min-w-[170px] border border-gray-300 px-3 py-3 text-left font-medium">Nombre del Artículo</th>
+                                        <th className="min-w-[130px] border border-gray-300 px-3 py-3 text-left font-medium">Referencia</th>
+                                        <th className="min-w-[120px] border border-gray-300 px-3 py-3 text-left font-medium">Color</th>
                                         <th className="min-w-[110px] border border-gray-300 px-3 py-3 font-medium">Talla</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Diseño</th>
                                         <th className="border border-gray-300 px-3 py-3 font-medium">Cantidad</th>
@@ -320,19 +358,53 @@ export default function ReciboCompras({ products, designs, methods, nextCode, re
                                             <tr key={fila.id}>
                                                 <td className="border border-gray-300 px-3 py-2 text-center">{index + 1}</td>
 
-                                                <td className="border border-gray-300 p-1">
+                                               <td className="border border-gray-300 p-1">
                                                     <select
-                                                        value={fila.productId}
-                                                        onChange={(e) => elegirProducto(fila.id, e.target.value)}
+                                                        value={fila.nombre}
+                                                        onChange={(e) => elegirNombre(fila, e.target.value)}
                                                         className={celdaInput}
-                                                        aria-label={`Artículo ${index + 1}`}
+                                                        aria-label={`Nombre del artículo ${index + 1}`}
                                                     >
                                                         <option value="">Seleccione...</option>
-                                                        {products.map((p) => (
-                                                            <option key={p.id} value={p.id}>
-                                                                {p.code} · {p.name} · {p.reference} · {p.color}
+                                                        {nombres.map((nombre) => (
+                                                            <option key={nombre} value={nombre}>
+                                                                {nombre}
                                                             </option>
                                                         ))}
+                                                    </select>
+                                                </td>
+
+                                                <td className="border border-gray-300 p-1">
+                                                    <select
+                                                        value={fila.referencia}
+                                                        onChange={(e) => elegirReferencia(fila, e.target.value)}
+                                                        disabled={!fila.nombre}
+                                                        className={`${celdaInput} disabled:bg-gray-50`}
+                                                        aria-label={`Referencia del artículo ${index + 1}`}
+                                                    >
+                                                        <option value="">{fila.nombre ? 'Seleccione...' : '—'}</option>
+                                                        {referenciasDe(fila).map((referencia) => (
+                                                            <option key={referencia} value={referencia}>
+                                                                {referencia}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </td>
+
+                                                <td className="border border-gray-300 p-1">
+                                                    <select
+                                                        value={fila.color}
+                                                        onChange={(e) => elegirColor(fila, e.target.value)}
+                                                        disabled={!fila.referencia}
+                                                        className={`${celdaInput} disabled:bg-gray-50`}
+                                                        aria-label={`Color del artículo ${index + 1}`}
+                                                    >
+                                                        <option value="">{fila.referencia ? 'Seleccione...' : '—'}</option>
+                                                        {coloresDe(fila).map((color) => (
+                                                            <option key={color} value={color}>
+                                                                {color}
+                                                            </option>
+                                                        ))} 
                                                     </select>
                                                 </td>
 

@@ -51,6 +51,7 @@ class OrderManagementController extends Controller
                 'paid' => $sale->paid_total,
                 'balance' => $sale->balance,
                 'to_order' => (int) $sale->to_order_total,
+                'delivered' => $sale->delivered_at !== null,
                 'status' => $sale->canceled_at ? 'anulada' : $sale->payment_status,
             ]);
 
@@ -100,6 +101,20 @@ class OrderManagementController extends Controller
             'change' => $result['change'],
             'balance' => $sale->fresh()->balance,
         ]);
+    }
+    
+    public function deliver(Sale $sale): RedirectResponse
+    {
+        if ($sale->type !== Sale::ORDER || $sale->canceled_at) {
+            return back()->withErrors(['deliver' => 'Solo los pedidos activos se pueden marcar como entregados.']);
+        }
+        if ($sale->delivered_at) {
+            return back()->withErrors(['deliver' => 'El pedido ya está entregado.']);
+        }
+
+        $sale->update(['delivered_at' => now()->toDateString()]);
+
+        return back();
     }
 
     public function cancel(Request $request, Sale $sale, SaleService $sales): RedirectResponse

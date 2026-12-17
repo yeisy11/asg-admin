@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\OrderManagementController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\DashboardController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -14,9 +15,8 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    //Dashboard
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Gestión Comercial: Productos
     Route::resource('productos', ProductController::class)
@@ -35,6 +35,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pedidos', [OrderManagementController::class, 'orders'])->name('orders.index');
     Route::get('pedidos/imprimir', [OrderManagementController::class, 'print'])->name('orders.print');
     Route::post('pedidos/{sale}/abonos', [OrderManagementController::class, 'storePayment'])->name('orders.payments.store');
+    Route::post('pedidos/{sale}/entregar', [OrderManagementController::class, 'deliver'])->name('orders.deliver');
     Route::post('ventas/{sale}/anular', [OrderManagementController::class, 'cancel'])->name('sales.cancel');
 
     // Gestión Financiera: Ingresos, Egresos y Pagos
