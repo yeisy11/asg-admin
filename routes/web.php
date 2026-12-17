@@ -6,6 +6,7 @@ use App\Http\Controllers\ReceiptController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\OrderManagementController;
+use App\Http\Controllers\FinanceController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -35,6 +36,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pedidos/imprimir', [OrderManagementController::class, 'print'])->name('orders.print');
     Route::post('pedidos/{sale}/abonos', [OrderManagementController::class, 'storePayment'])->name('orders.payments.store');
     Route::post('ventas/{sale}/anular', [OrderManagementController::class, 'cancel'])->name('sales.cancel');
+
+    // Gestión Financiera: Ingresos, Egresos y Pagos
+    foreach (['ingresos', 'egresos', 'pagos'] as $kind) {
+        Route::get($kind, [FinanceController::class, 'index'])->defaults('kind', $kind)->name("finance.$kind.index");
+        Route::post($kind, [FinanceController::class, 'store'])->defaults('kind', $kind)->name("finance.$kind.store");
+        Route::put("$kind/{id}", [FinanceController::class, 'update'])->defaults('kind', $kind)->name("finance.$kind.update");
+        Route::post("$kind/{id}/anular", [FinanceController::class, 'cancel'])->defaults('kind', $kind)->name("finance.$kind.cancel");
+    }
 
     // Módulo Recibo de Compras
     Route::get('/recibo-compras', [ReceiptController::class, 'create'])->name('recibo-compras');

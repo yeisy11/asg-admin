@@ -33,7 +33,17 @@ return [
 
     'sizes' => ['S', 'M', 'L'],
 
-    // Categorías de egresos (proveedores, estampados...) y de pagos (nómina, arriendo...)
-    'expense_categories' => ['proveedores', 'estampados', 'insumos', 'otros'],
-    'payment_categories' => ['nomina', 'arriendo', 'servicios', 'otros'],
+  // Categorías de egresos y de pagos: 'clave' => 'Etiqueta que se ve en pantalla'
+    'expense_categories' => [
+        'proveedores' => 'Proveedores',
+        'dtf' => 'DTF',
+        'materiales' => 'Materiales',
+        'otros' => 'Otros',
+    ],
+    'payment_categories' => [
+        'nomina' => 'Nómina',
+        'arriendo' => 'Arriendo',
+        'servicios' => 'Servicios',
+        'otros' => 'Otros',
+    ],
 ];
