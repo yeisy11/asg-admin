@@ -365,10 +365,9 @@ export default function GestionPedidos({ tab, sales, filters, orderCodes, method
                             <div className="flex gap-2">
                                 <Input
                                     id="abono-valor"
-                                    type="number"
-                                    min="1"
+                                    inputMode="numeric"
                                     value={abonoForm.data.amount}
-                                    onChange={(e) => abonoForm.setData('amount', e.target.value)}
+                                    onChange={(e) => abonoForm.setData('amount', e.target.value.replace(/\D/g, ''))}
                                     placeholder="Ej: 50000"
                                     autoFocus
                                 />
@@ -376,6 +375,7 @@ export default function GestionPedidos({ tab, sales, filters, orderCodes, method
                                     Saldo total
                                 </Button>
                             </div>
+                            {valorAbono > 0 && <p className="text-muted-foreground text-xs">{formatCop(valorAbono)}</p>}
                             <InputError message={abonoForm.errors.amount} />
                             {cambioAbono > 0 && (
                                 <p className="text-muted-foreground">

@@ -74,6 +74,7 @@ export default function Finanzas({ kind, records, filters, summary, categories }
     const form = useForm<FormData>({ date: hoy(), concept: '', category: '', amount: '' });
 
     const tieneCategoria = kind !== 'ingresos';
+    const valorPreview = form.data.amount ? formatCop(Number(form.data.amount)) : null;
     const ruta = (accion: 'index' | 'store' | 'update' | 'cancel', id?: number) => route(`finance.${kind}.${accion}`, id);
 
     const aplicarFiltros: FormEventHandler = (e) => {
@@ -351,12 +352,13 @@ export default function Finanzas({ kind, records, filters, summary, categories }
                             <Label htmlFor="fin-valor">Valor</Label>
                             <Input
                                 id="fin-valor"
-                                type="number"
-                                min="1"
+                                inputMode="numeric"
                                 value={form.data.amount}
-                                onChange={(e) => form.setData('amount', e.target.value)}
+                                onChange={(e) => form.setData('amount', e.target.value.replace(/\D/g, ''))}
                                 placeholder="Ej: 250000"
                             />
+                            {valorPreview && <p className="text-muted-foreground text-xs">{valorPreview}</p>}
+                            
                             <InputError message={form.errors.amount} />
                         </div>
 
