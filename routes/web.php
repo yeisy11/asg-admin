@@ -9,9 +9,8 @@ use App\Http\Controllers\OrderManagementController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\DashboardController;
 
-Route::get('/', function () {
-    return Inertia::render('welcome');
-})->name('home');
+
+Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth'])->group(function () {
 
