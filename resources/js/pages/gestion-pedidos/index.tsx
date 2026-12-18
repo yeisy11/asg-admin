@@ -78,6 +78,7 @@ export default function GestionPedidos({ tab, sales, filters, orderCodes, method
     const [imprimirAbierto, setImprimirAbierto] = useState(false);
     const [desde, setDesde] = useState('');
     const [hasta, setHasta] = useState('');
+    const [hoja, setHoja] = useState('dtf');
     const [aviso, setAviso] = useState<AvisoAbono | null>(null);
 
     const abonoForm = useForm({ amount: '', method: '' });
@@ -137,8 +138,7 @@ export default function GestionPedidos({ tab, sales, filters, orderCodes, method
     const imprimir = () => {
         if (!desde || !hasta) return;
 
-        window.open(route('orders.print', { desde, hasta }), '_blank');
-        setImprimirAbierto(false);
+        window.open(route('orders.print', { desde, hasta, hoja }), '_blank');
     };
 
     const esPedidos = tab === 'pedidos';
@@ -445,8 +445,16 @@ export default function GestionPedidos({ tab, sales, filters, orderCodes, method
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Imprimir pedidos</DialogTitle>
-                        <DialogDescription>Elige el rango de pedidos. La hoja se abre en otra pestaña lista para imprimir.</DialogDescription>
+                        <DialogDescription>Elige la hoja y el rango de pedidos. Se abre en otra pestaña lista para imprimir.</DialogDescription>
                     </DialogHeader>
+                    <div className="grid gap-2">
+                        <Label htmlFor="imp-hoja">Hoja</Label>
+                        <select id="imp-hoja" value={hoja} onChange={(e) => setHoja(e.target.value)} className={selectClass}>
+                            <option value="dtf">DTF (pedido, diseño y cantidad)</option>
+                            <option value="camisetas">Camisetas (lo que hay que pedir)</option>
+                            <option value="produccion">Producción (completa)</option>
+                        </select>
+                    </div>
 
                     <div className="grid grid-cols-2 gap-3">
                         <div className="grid gap-2">

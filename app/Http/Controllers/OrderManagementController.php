@@ -128,13 +128,36 @@ class OrderManagementController extends Controller
         return back();
     }
 
-    /** Hoja para imprimir los pedidos de un rango (desde / hasta, por número). */
+        /** Hojas que se pueden imprimir: título y columnas (clave => rótulo) de cada una. */
+    private const PRINT_SHEETS = [
+        'dtf' => [
+            'title' => 'DTF',
+            'columns' => ['order' => 'Pedido', 'article' => 'Artículo', 'reference' => 'Referencia', 'color' => 'Color', 'size' => 'Talla', 'design' => 'Diseño', 'quantity' => 'Cant.'],
+            'total' => 'quantity',
+        ],
+        'camisetas' => [
+            'title' => 'Camisetas',
+            'columns' => ['order' => 'Pedido', 'article' => 'Artículo', 'reference' => 'Referencia', 'color' => 'Color', 'size' => 'Talla', 'to_order' => 'Por pedir'],
+            'total' => 'to_order',
+        ],
+        'produccion' => [
+            'title' => 'Producción',
+            'columns' => ['order' => 'Pedido', 'date' => 'Fecha', 'customer' => 'Cliente', 'article' => 'Artículo', 'reference' => 'Referencia', 'color' => 'Color', 'size' => 'Talla', 'design' => 'Diseño', 'quantity' => 'Cant.'],
+            'total' => 'quantity',
+        ],
+    ];
+
+    /** Hoja para imprimir los pedidos de un rango (desde / hasta, por número) según el área: DTF, camisetas o producción. */
     public function print(Request $request): Response|RedirectResponse
     {
         $data = $request->validate([
             'desde' => ['required', 'string', 'max:20'],
             'hasta' => ['required', 'string', 'max:20'],
+            'hoja' => ['nullable', Rule::in(array_keys(self::PRINT_SHEETS))],
         ]);
+
+        $sheetKey = $data['hoja'] ?? 'produccion';
+        $sheet = self::PRINT_SHEETS[$sheetKey];
 
         $from = Sale::orders()->where('code', $data['desde'])->first();
         $to = Sale::orders()->where('code', $data['hasta'])->first();
@@ -163,9 +186,22 @@ class OrderManagementController extends Controller
             'design' => $item->design?->name ?? '—',
             'quantity' => $item->quantity,
             'to_order' => $item->to_order_quantity,
-        ]))->values();
+        ]));
+
+        
+        if ($sheetKey === 'camisetas') {
+            $rows = $rows->filter(fn (array $row) => $row['to_order'] > 0);
+        }
+
+       
+        $keys = array_keys($sheet['columns']);
+        $rows = $rows->map(fn (array $row) => collect($row)->only($keys)->all())->values();
 
         return Inertia::render('gestion-pedidos/imprimir', [
+            'sheet' => $sheetKey,
+            'title' => $sheet['title'],
+            'columns' => collect($sheet['columns'])->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
+            'totalKey' => $sheet['total'],
             'rows' => $rows,
             'from' => $sales->first()?->code ?? $from->code,
             'to' => $sales->last()?->code ?? $to->code,

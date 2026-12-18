@@ -1,11 +1,11 @@
 import { cn } from '@/lib/utils';
 import { InputHTMLAttributes, ReactNode } from 'react';
 
-// Imagen del panel derecho (archivo dentro de "public") y su color de fondo.
+
 const IMAGEN_PANEL = '/Images/Logo_ASG.png';
 const COLOR_PANEL = '#ececec';
 
-// Color del botón.
+
 const COLOR_BOTON = '#060b0e';
 
 /** Pantallas de acceso: formulario a la izquierda e imagen de la marca a la derecha. */

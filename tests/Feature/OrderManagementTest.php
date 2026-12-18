@@ -109,7 +109,7 @@ class OrderManagementTest extends TestCase
         $this->actingAs($this->user)->post("/ventas/{$sale->id}/anular")->assertSessionHasErrors('cancel');
     }
 
-    public function test_print_sheet_lists_orders_in_the_range_with_units_to_order(): void
+    public function test_print_sheet_lists_orders_in_the_range(): void
     {
         $first = $this->sell('order', 7, 0, 'sin_abono');  // 5 del inventario + 2 por pedir
         $second = $this->sell('order', 1, 0, 'sin_abono'); // todo por pedir
@@ -119,11 +119,53 @@ class OrderManagementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('gestion-pedidos/imprimir')
+                ->where('title', 'Producción')
                 ->has('rows', 2)
                 ->where('rows.0.quantity', 7)
-                ->where('rows.0.to_order', 2)
                 ->where('rows.0.design', 'La Perla')
+                ->where('rows.1.quantity', 1));
+    }
+
+        public function test_each_print_sheet_has_only_its_own_columns(): void
+    {
+        $first = $this->sell('order', 7, 0, 'sin_abono');  // 5 del inventario + 2 por pedir
+        $second = $this->sell('order', 1, 0, 'sin_abono'); // todo por pedir
+        $range = '?desde='.$first->code.'&hasta='.$second->code;
+
+        $this->actingAs($this->user)->get('/pedidos/imprimir'.$range.'&hoja=dtf')
+            ->assertInertia(fn ($page) => $page
+                ->where('title', 'DTF')
+                ->has('rows', 2)
+                ->has('rows.0', fn ($row) => $row->hasAll(['order', 'article', 'reference', 'color', 'size', 'design', 'quantity'])->missingAll(['customer', 'date', 'to_order']))
+                ->where('rows.0.quantity', 7));
+
+        $this->actingAs($this->user)->get('/pedidos/imprimir'.$range.'&hoja=camisetas')
+            ->assertInertia(fn ($page) => $page
+                ->where('title', 'Camisetas')
+                ->has('rows', 2)
+                ->has('rows.0', fn ($row) => $row->hasAll(['order', 'article', 'reference', 'color', 'size', 'to_order'])->missingAll(['design', 'quantity', 'customer']))
+                ->where('rows.0.to_order', 2)
                 ->where('rows.1.to_order', 1));
+
+        $this->actingAs($this->user)->get('/pedidos/imprimir'.$range.'&hoja=produccion')
+            ->assertInertia(fn ($page) => $page
+                ->where('title', 'Producción')
+                ->has('rows.0', fn ($row) => $row->hasAll(['order', 'date', 'customer', 'article', 'reference', 'color', 'size', 'design', 'quantity'])->missing('to_order')));
+    }
+
+    public function test_camisetas_sheet_skips_orders_fully_in_stock(): void
+    {
+        $inStock = $this->sell('order', 2, 0, 'sin_abono'); // todo sale del inventario
+
+        $this->actingAs($this->user)->get('/pedidos/imprimir?desde='.$inStock->code.'&hasta='.$inStock->code.'&hoja=camisetas')
+            ->assertInertia(fn ($page) => $page->has('rows', 0));
+    }
+
+    public function test_print_rejects_an_unknown_sheet(): void
+    {
+        $sale = $this->sell('order', 1, 0, 'sin_abono');
+
+        $this->actingAs($this->user)->get('/pedidos/imprimir?desde='.$sale->code.'&hasta='.$sale->code.'&hoja=otra')->assertSessionHasErrors('hoja');
     }
 
     public function test_print_with_unknown_codes_goes_back_to_orders(): void
