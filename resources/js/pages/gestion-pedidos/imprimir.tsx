@@ -21,10 +21,10 @@ interface Props {
 const th = 'border border-gray-400 bg-gray-100 px-2 py-1.5 text-left font-semibold';
 const td = 'border border-gray-400 px-2 py-1.5';
 
-// Columnas que se centran (números y tallas).
+
 const centradas = ['size', 'quantity', 'to_order'];
 
-/** Hoja de pedidos para imprimir: DTF, Camisetas o Producción (cada una con sus columnas). */
+
 export default function ImprimirPedidos({ title, columns, totalKey, rows, from, to, printedAt }: Props) {
     const total = rows.reduce((suma, fila) => suma + Number(fila[totalKey] ?? 0), 0);
     const indiceTotal = columns.findIndex((c) => c.key === totalKey);

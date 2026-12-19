@@ -18,7 +18,8 @@ import { Link, usePage } from '@inertiajs/react';
 import { Briefcase, ChevronDown, Home, ReceiptText, ShoppingCart, Wallet, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
-const LOGO_SRC = '/Images/Logo_ArtStarGang_Blanco.png'
+const LOGO_CLARO = '/Images/Logo_ArtStarGang.png';
+const LOGO_OSCURO = '/Images/Logo_ArtStarGang_Blanco.png';
 
 type Enlace = { title: string; href: string };
 type Grupo = { title: string; icon: LucideIcon; children: Enlace[] };
@@ -63,7 +64,14 @@ function Logo() {
         return <span className="px-2 text-lg font-bold tracking-wide">ArtStarGang</span>;
     }
 
-    return <img src={LOGO_SRC} alt="ArtStarGang" className="h-9 w-auto max-w-full object-contain px-2" onError={() => setFallo(true)} />;
+    const clases = 'h-10 w-full object-contain px-1';
+
+    return (
+        <>
+            <img src={LOGO_CLARO} alt="ArtStarGang" className={`${clases} dark:hidden`} onError={() => setFallo(true)} />
+            <img src={LOGO_OSCURO} alt="ArtStarGang" className={`${clases} hidden dark:block`} onError={() => setFallo(true)} />
+        </>
+    );
 }
 
 export function AppSidebar() {
