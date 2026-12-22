@@ -113,7 +113,7 @@ export default function Dashboard({ filters, cards, pending }: Props) {
                 <div className="flex flex-col gap-3">
                     <h2 className="text-sm font-semibold text-gray-800">Pedidos Pendientes</h2>
 
-                    <div className="overflow-x-auto rounded-sm border border-gray-300 bg-white shadow-sm">
+                    <div className="overflow-x-auto rounded-sm border border-gray-300 bg-white text-gray-900 shadow-sm">
                         <table className="w-full min-w-[900px] border-collapse text-left text-sm">
                             <thead className="bg-[#eeeeee] text-gray-700">
                                 <tr>
