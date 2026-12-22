@@ -111,8 +111,8 @@ class OrderManagementTest extends TestCase
 
     public function test_print_sheet_lists_orders_in_the_range(): void
     {
-        $first = $this->sell('order', 7, 0, 'sin_abono');  // 5 del inventario + 2 por pedir
-        $second = $this->sell('order', 1, 0, 'sin_abono'); // todo por pedir
+        $first = $this->sell('order', 7, 0, 'sin_abono');  
+        $second = $this->sell('order', 1, 0, 'sin_abono'); 
 
         $this->actingAs($this->user)
             ->get('/pedidos/imprimir?desde='.$first->code.'&hasta='.$second->code)
@@ -128,16 +128,19 @@ class OrderManagementTest extends TestCase
 
         public function test_each_print_sheet_has_only_its_own_columns(): void
     {
-        $first = $this->sell('order', 7, 0, 'sin_abono');  // 5 del inventario + 2 por pedir
-        $second = $this->sell('order', 1, 0, 'sin_abono'); // todo por pedir
+        $first = $this->sell('order', 7, 0, 'sin_abono'); 
+        $second = $this->sell('order', 1, 0, 'sin_abono'); 
         $range = '?desde='.$first->code.'&hasta='.$second->code;
 
         $this->actingAs($this->user)->get('/pedidos/imprimir'.$range.'&hoja=dtf')
             ->assertInertia(fn ($page) => $page
                 ->where('title', 'DTF')
-                ->has('rows', 2)
+                ->has('rows', 8) 
                 ->has('rows.0', fn ($row) => $row->hasAll(['order', 'article', 'reference', 'color', 'size', 'design', 'quantity'])->missingAll(['customer', 'date', 'to_order']))
-                ->where('rows.0.quantity', 7));
+                ->where('rows.0.quantity', 1)
+                ->where('rows.6.quantity', 1)
+                ->where('rows.6.order', $first->code)
+                ->where('rows.7.order', $second->code));
 
         $this->actingAs($this->user)->get('/pedidos/imprimir'.$range.'&hoja=camisetas')
             ->assertInertia(fn ($page) => $page
@@ -155,7 +158,7 @@ class OrderManagementTest extends TestCase
 
     public function test_camisetas_sheet_skips_orders_fully_in_stock(): void
     {
-        $inStock = $this->sell('order', 2, 0, 'sin_abono'); // todo sale del inventario
+        $inStock = $this->sell('order', 2, 0, 'sin_abono'); 
 
         $this->actingAs($this->user)->get('/pedidos/imprimir?desde='.$inStock->code.'&hasta='.$inStock->code.'&hoja=camisetas')
             ->assertInertia(fn ($page) => $page->has('rows', 0));

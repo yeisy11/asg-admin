@@ -128,7 +128,7 @@ class OrderManagementController extends Controller
         return back();
     }
 
-        /** Hojas que se pueden imprimir: título y columnas (clave => rótulo) de cada una. */
+    /** Hojas que se pueden imprimir: título y columnas (clave => rótulo) de cada una. */
     private const PRINT_SHEETS = [
         'dtf' => [
             'title' => 'DTF',
@@ -146,7 +146,6 @@ class OrderManagementController extends Controller
             'total' => 'quantity',
         ],
     ];
-
     /** Hoja para imprimir los pedidos de un rango (desde / hasta, por número) según el área: DTF, camisetas o producción. */
     public function print(Request $request): Response|RedirectResponse
     {
@@ -189,14 +188,22 @@ class OrderManagementController extends Controller
         ]));
 
         
+        // La hoja de camisetas solo lleva lo que hay que mandar a pedir.
         if ($sheetKey === 'camisetas') {
             $rows = $rows->filter(fn (array $row) => $row['to_order'] > 0);
         }
 
-       
+        // DTF trata cada camiseta como una pieza independiente: una fila por unidad (Cant. 1).
+        // El total del pie de la hoja sigue sumando todas las unidades.
+        if ($sheetKey === 'dtf') {
+            $rows = $rows->flatMap(fn (array $row) => array_fill(0, max(1, (int) $row['quantity']), array_merge($row, ['quantity' => 1])));
+        }
+
+        // Cada hoja recibe únicamente sus columnas, para que no se mezclen datos entre áreas.
         $keys = array_keys($sheet['columns']);
         $rows = $rows->map(fn (array $row) => collect($row)->only($keys)->all())->values();
 
+    
         return Inertia::render('gestion-pedidos/imprimir', [
             'sheet' => $sheetKey,
             'title' => $sheet['title'],
