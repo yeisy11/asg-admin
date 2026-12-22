@@ -21,6 +21,12 @@ class ReiniciarDatos extends Command
 
     public function handle(): int
     {
+         if (app()->isProduction()) {
+            $this->error('Este comando no se puede usar en producción.');
+
+            return self::FAILURE;
+        }
+
         if (! $this->option('force') && ! $this->confirm('Esto borra TODAS las ventas, productos, inventario y finanzas. ¿Continuar?')) {
             $this->info('Cancelado. No se borró nada.');
 
